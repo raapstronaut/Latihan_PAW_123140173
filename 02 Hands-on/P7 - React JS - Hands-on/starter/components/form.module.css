@@ -1,0 +1,27 @@
+.form {
+  border: 1px solid var(--utama);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 24px;
+}
+
+.form h2 {
+  margin-top: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.field input {
+  padding: 8px;
+  border: 1px solid #999;
+  border-radius: 6px;
+}
+
+.field input[aria-invalid="true"] {
+  border-color: #8c1515;
+}

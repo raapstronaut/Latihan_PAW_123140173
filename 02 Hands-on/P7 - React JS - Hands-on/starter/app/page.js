@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import KartuMatkul from "../components/KartuMatkul";
+import FormMatkul from "../components/FormMatkul";
 
 const API_URL = "http://localhost:8000";
 const BATAS_SKS = 27;
@@ -50,6 +51,13 @@ export default function Beranda() {
   return (
     <main>
       <h1>Mata kuliah</h1>
+      <FormMatkul
+        apiUrl={API_URL}
+        onSuccess={(data) => {
+          setMatkul((prev) => [...prev, data]);
+        }}
+      />
+
       <p>Total SKS: {totalSks}/{BATAS_SKS}</p>
 
       {memuat && <p>Memuat data...</p>}
