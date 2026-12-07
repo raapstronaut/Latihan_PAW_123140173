@@ -11,3 +11,12 @@ AND k.kode IN (
     'IF25-22017',
     'IF25-21012'
 );
+
+SELECT m.nim, m.nama AS nama_mahasiswa,
+       mk.kode, mk.nama AS nama_matkul,
+       mk.sks, k.semester
+FROM krs k
+JOIN mahasiswa m ON k.mahasiswa_id = m.id
+JOIN matkul mk ON k.matkul_id = mk.id
+WHERE k.semester = 3
+ORDER BY m.nama, mk.nama;
