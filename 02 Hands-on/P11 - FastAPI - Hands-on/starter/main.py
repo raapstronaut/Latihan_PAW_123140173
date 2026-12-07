@@ -17,6 +17,8 @@ DATA: list[dict] = [
     {"kode": "IF25-21099", "nama": "Kerja Praktik", "sks": 2},
 ]
 
+NEXT_ID = len(DATA) + 1
+
 @app.get("/")
 def beranda():
     return {"pesan": "API KRS berjalan"}
@@ -49,10 +51,13 @@ class MatkulOut(MatkulIn):
 
 @app.post("/matkul", response_model=MatkulOut, status_code=201)
 def tambah(m: MatkulIn):
+    global NEXT_ID
+
     if any(item["kode"] == m.kode for item in DATA):
         raise HTTPException(status_code=409, detail="Kode mata kuliah sudah ada")
 
-    baru = {"id": len(DATA) + 1, **m.model_dump()}
+    baru = {"id": NEXT_ID, **m.model_dump()}
+    NEXT_ID += 1
     DATA.append(baru)
     return baru
 
@@ -68,5 +73,11 @@ def ubah(kode: str, m: MatkulIn):
 
     raise HTTPException(status_code=404, detail="Mata kuliah tidak ditemukan")
 
+@app.delete("/matkul/{kode}", status_code=204)
+def hapus(kode: str):
+    for index, item in enumerate(DATA):
+        if item["kode"] == kode:
+            DATA.pop(index)
+            return
 
-# TODO 4: DELETE /matkul/{kode} (204)
+    raise HTTPException(status_code=404, detail="Mata kuliah tidak ditemukan")
