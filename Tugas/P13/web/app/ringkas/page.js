@@ -2,13 +2,17 @@
 
 import { useState, useRef } from "react";
 
-// TODO 3: textarea, tombol Ringkas (mati saat memuat), teks status dengan perkiraan waktu,
-//         tombol Batalkan (AbortController), hasil berlabel "Dibuat AI" yang bisa diedit, pesan galat untuk 502
+const API_URL = "http://127.0.0.1:8000";
+
 export default function Ringkas() {
   const [teks, setTeks] = useState("");
   const [memuat, setMemuat] = useState(false);
   const [hasil, setHasil] = useState(null);
   const [galat, setGalat] = useState("");
+  const [umpan, setUmpan] = useState("");
+  const [mengirimUmpan, setMengirimUmpan] = useState(false);
+  const [umpanTerkirim, setUmpanTerkirim] = useState(false);
+
   const controller = useRef(null);
 
   async function ringkas() {
@@ -18,9 +22,11 @@ export default function Ringkas() {
     setMemuat(true);
     setGalat("");
     setHasil(null);
+    setUmpan("");
+    setUmpanTerkirim(false);
 
     try {
-      const respons = await fetch("http://127.0.0.1:8000/ringkas", {
+      const respons = await fetch(`${API_URL}/ringkas`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ teks }),
@@ -29,6 +35,11 @@ export default function Ringkas() {
 
       if (respons.status === 422) {
         throw new Error("Teks harus memiliki 50 sampai 4300 karakter.");
+      }
+
+      if (respons.status === 429) {
+        const data = await respons.json();
+        throw new Error(data.detail || "Terlalu banyak permintaan.");
       }
 
       if (respons.status === 502) {
@@ -44,6 +55,7 @@ export default function Ringkas() {
       }
 
       setHasil(await respons.json());
+
     } catch (error) {
       if (error.name === "AbortError") {
         setGalat("Permintaan dibatalkan.");
@@ -67,6 +79,41 @@ export default function Ringkas() {
     }));
   }
 
+  async function kirimUmpanBalik(berguna) {
+    if (!hasil || mengirimUmpan || umpanTerkirim) return;
+
+    setMengirimUmpan(true);
+    setUmpan("");
+
+    try {
+      const respons = await fetch(`${API_URL}/umpan-balik`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          berguna,
+          kategori: hasil.kategori,
+          jumlah_poin: hasil.poin.length,
+        }),
+      });
+
+      if (!respons.ok) {
+        throw new Error("Umpan balik gagal disimpan.");
+      }
+
+      setUmpanTerkirim(true);
+      setUmpan("Terima kasih. Umpan balik berhasil disimpan.");
+
+    } catch (error) {
+      setUmpan(
+        error instanceof TypeError
+          ? "Tidak dapat terhubung ke server."
+          : error.message
+      );
+    } finally {
+      setMengirimUmpan(false);
+    }
+  }
+
   return (
     <main>
       <h1>Ringkas pengumuman</h1>
@@ -85,7 +132,10 @@ export default function Ringkas() {
 
       <p>{teks.length}/4300 karakter (minimal 50)</p>
 
-      <button onClick={ringkas} disabled={memuat}>
+      <button
+        onClick={ringkas}
+        disabled={memuat || mengirimUmpan}
+      >
         {memuat ? "Memuat..." : "Ringkas"}
       </button>
 
@@ -97,7 +147,7 @@ export default function Ringkas() {
 
           <p role="status">
             AI sedang memproses teks. Permintaan dapat berlangsung
-            sekitar 60 detik atau lebih, tergantung kecepatan model.
+            sekitar 60 detik, tergantung kecepatan model.
           </p>
         </>
       )}
@@ -115,6 +165,7 @@ export default function Ringkas() {
                 Poin {index + 1}
               </label>
               <br />
+
               <textarea
                 id={`poin-${index}`}
                 rows={3}
@@ -126,9 +177,11 @@ export default function Ringkas() {
           ))}
 
           <label htmlFor="kategori">Kategori: </label>
+
           <select
             id="kategori"
             value={hasil.kategori}
+            disabled={mengirimUmpan}
             onChange={(e) =>
               setHasil({ ...hasil, kategori: e.target.value })
             }
@@ -138,6 +191,27 @@ export default function Ringkas() {
             <option value="beasiswa">Beasiswa</option>
             <option value="lainnya">Lainnya</option>
           </select>
+
+          <div>
+            <p>Apakah ringkasan ini berguna?</p>
+
+            <button
+              onClick={() => kirimUmpanBalik(true)}
+              disabled={mengirimUmpan || umpanTerkirim}
+            >
+              Berguna
+            </button>
+
+            <button
+              onClick={() => kirimUmpanBalik(false)}
+              disabled={mengirimUmpan || umpanTerkirim}
+            >
+              Tidak berguna
+            </button>
+
+            {mengirimUmpan && <p>Mengirim umpan balik...</p>}
+            {umpan && <p role="status">{umpan}</p>}
+          </div>
         </section>
       )}
     </main>
