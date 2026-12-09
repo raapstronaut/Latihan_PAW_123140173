@@ -3,3 +3,21 @@ solusi/
 src/
 RPS_MK_IF25-22014.pdf
 .DS_Store
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Node.js
+node_modules/
+.next/
+dist/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Editor
+.vscode/
