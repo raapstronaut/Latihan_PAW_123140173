@@ -22,6 +22,7 @@ export default function FormMatkul({ apiUrl, onSuccess }) {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "X-Kunci": "rahasia-123140173",
         },
         body: JSON.stringify({
           kode,
